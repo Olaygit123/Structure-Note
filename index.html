@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark light" />
+<title>Structure Note Calculator</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --line:#2a3240;
+    --ink:#e6edf3; --muted:#8b97a7; --accent:#4c8dff; --accent2:#2d6cff;
+    --good:#2ea043; --good2:#1f7a32; --warn:#d29922; --bad:#f85149; --bad2:#b62324;
+    --chip:#222b39; --radius:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;overflow-x:hidden}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.45;
+    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  .wrap{max-width:720px;margin:0 auto;padding:16px 13px 70px}
+  header h1{font-size:18px;margin:4px 0 2px;letter-spacing:.2px}
+  header p{margin:0 0 14px;color:var(--muted);font-size:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:14px}
+  .card h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:0 0 10px;font-weight:600}
+
+  /* presets */
+  .presets{display:flex;flex-wrap:wrap;gap:8px}
+  .preset{background:var(--chip);border:1px solid var(--line);color:var(--ink);
+    font-size:12.5px;padding:9px 12px;border-radius:999px;cursor:pointer;min-height:38px}
+  .preset:active{transform:scale(.97)}
+  .preset b{color:var(--accent)}
+
+  /* input grid */
+  .grid{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+  .grid th,.grid td{padding:6px 2px;text-align:center}
+  .grid th{color:var(--muted);font-weight:600;font-size:10.5px;line-height:1.15}
+  .grid th .lvl{display:block;color:#6f7d8f;font-weight:500;font-size:9.5px}
+  .grid td:first-child,.grid th:first-child{text-align:left;width:62px}
+  .stk{font-weight:700}
+  .stk small{display:block;color:var(--muted);font-weight:400;font-size:10px}
+  .grid input{
+    width:100%;max-width:48px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    border-radius:8px;padding:9px 2px;text-align:center;font-size:14px;font-variant-numeric:tabular-nums
+  }
+  .grid input:focus{outline:none;border-color:var(--accent)}
+  .lowcol input{border-color:#3a2c44;background:#211a28}
+  .lowhdr{color:#c98bdd}
+  .ki-note{font-size:11.5px;color:var(--muted);margin-top:11px}
+  .ki-note b{color:#c98bdd}
+
+  .runbtn{width:100%;margin-top:2px;background:linear-gradient(180deg,var(--accent),var(--accent2));
+    border:none;color:#fff;font-size:16px;font-weight:700;padding:15px;border-radius:12px;cursor:pointer;min-height:50px}
+  .runbtn:active{transform:scale(.99)}
+
+  /* result */
+  .result-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .badge{font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:5px 10px;border-radius:8px}
+  .b-call{background:rgba(46,160,67,.18);color:#56d364;border:1px solid var(--good2)}
+  .b-par{background:rgba(76,141,255,.18);color:#79b0ff;border:1px solid var(--accent2)}
+  .b-loss{background:rgba(248,81,73,.18);color:#ff7b72;border:1px solid var(--bad2)}
+  .result-head .sub{color:var(--muted);font-size:12.5px;flex:1 1 100%}
+
+  .lines{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:14px;margin:0}
+  .lines .k{color:var(--muted)}
+  .lines .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  .lines .v.pos{color:#56d364}
+  .lines .v.neg{color:#ff7b72}
+  .divider{grid-column:1/-1;height:1px;background:var(--line);margin:4px 0}
+  .explain{margin-top:12px;font-size:12.5px;color:var(--muted);background:var(--panel2);
+    border-left:3px solid var(--accent);padding:9px 11px;border-radius:0 8px 8px 0}
+
+  /* timeline */
+  .tl{display:flex;flex-direction:column;gap:7px}
+  .row{display:grid;grid-template-columns:46px 1fr auto;align-items:center;gap:9px;
+    background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:12.5px}
+  .row .mo{font-weight:700}
+  .row .det{color:var(--muted);min-width:0}
+  .row .det b{color:var(--ink);font-weight:600}
+  .tags{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+  .tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;padding:3px 7px;border-radius:7px;white-space:nowrap}
+  .t-call{background:rgba(46,160,67,.18);color:#56d364}
+  .t-miss{background:rgba(210,153,34,.16);color:#e3b341}
+  .t-ki{background:rgba(248,81,73,.16);color:#ff7b72}
+  .t-na{background:#222b39;color:var(--muted)}
+  .row.dim{opacity:.45}
+  .kibar{margin-top:10px;font-size:12px;padding:9px 11px;border-radius:8px;display:flex;gap:8px;align-items:flex-start}
+  .kibar.on{background:rgba(248,81,73,.12);color:#ff9d97;border:1px solid var(--bad2)}
+  .kibar.off{background:rgba(46,160,67,.10);color:#7bd88a;border:1px solid var(--good2)}
+  .foot{color:var(--muted);font-size:11px;text-align:center;margin-top:10px}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Worst-of Autocallable Note</h1>
+    <p>Step-down autocall · daily 60% knock-in (standard KI) · memory coupon · 6-month term · $100M notional</p>
+  </header>
+
+  <div class="card">
+    <h2>Load a worked example</h2>
+    <div class="presets" id="presets"></div>
+  </div>
+
+  <div class="card">
+    <h2>Inputs — levels as % of initial</h2>
+    <table class="grid">
+      <thead>
+        <tr>
+          <th>Stock</th>
+          <th>M1<span class="lvl">100%</span></th>
+          <th>M2<span class="lvl">95%</span></th>
+          <th>M3<span class="lvl">90%</span></th>
+          <th>M4<span class="lvl">85%</span></th>
+          <th>M5<span class="lvl">80%</span></th>
+          <th>M6<span class="lvl">65%</span></th>
+          <th class="lowhdr">Low<span class="lvl">★ 60%</span></th>
+        </tr>
+      </thead>
+      <tbody id="inputBody"></tbody>
+    </table>
+    <div class="ki-note">
+      <b>★ Low</b> = the lowest level each stock <i>ever touched</i> during the 6 months (the daily knock-in check).
+      A stock can dip below 60% intraday between monthly observations, so the monthly cells alone can't detect a knock-in.
+    </div>
+  </div>
+
+  <button class="runbtn" id="runBtn">Calculate</button>
+
+  <div class="card hidden" id="resultCard">
+    <h2>Result</h2>
+    <div class="result-head">
+      <span class="badge" id="badge"></span>
+      <span class="sub" id="resSub"></span>
+    </div>
+    <div class="lines" id="resLines"></div>
+    <div class="explain" id="resExplain"></div>
+  </div>
+
+  <div class="card hidden" id="tlCard">
+    <h2>Monthly timeline</h2>
+    <div class="tl" id="timeline"></div>
+    <div class="kibar" id="kibar"></div>
+  </div>
+
+  <p class="foot">Standard KI: a barrier breach arms the downside but does not terminate the note — any loss settles on the final price. Coupons are paid for every month the note is alive.</p>
+</div>
+
+<script>
+/* ============================================================
+   FIXED PRODUCT PARAMETERS — Section 1 of the spec
+   ============================================================ */
+const NOTIONAL       = 100_000_000;            // USD
+const TERM_MONTHS    = 6;
+const INITIAL_PRICE  = 100;                    // per stock, normalised
+const KI_BARRIER     = 0.60;                   // 60% of initial
+const KO_LEVELS      = [1.00, 0.95, 0.90, 0.85, 0.80, 0.65]; // M1..M6
+const COUPON_MONTHLY = 0.055 / 12;             // 0.4583333% — never hard-code 0.0046
+const STOCKS = [
+  {key:'A', name:'PEP'},
+  {key:'B', name:'JNJ'},
+  {key:'C', name:'GOOGL'},
+  {key:'D', name:'AMZN'},
+];
+
+/* ============================================================
+   PAYOFF ALGORITHM — Section 3 of the spec, exactly as written
+   stocks: [{name, levels:[M1..M6 as %], low: % }]   (% e.g. 55 = 55%)
+   ============================================================ */
+function runNote(stocks){
+  const frac    = stocks.map(s => s.levels.map(v => v/100));   // fraction of initial
+  const lowFrac = stocks.map(s => s.low/100);
+
+  // ---- Daily KI monitoring across entire life ----
+  let KI_breached = false;
+  for(let i=0;i<stocks.length;i++){
+    if(lowFrac[i] < KI_BARRIER) KI_breached = true;            // latch ON; never resets
+  }
+
+  const worstAt = m => Math.min(...frac.map(row => row[m]));
+
+  // ---- Monthly autocall (KO) checks, m = 1..6 ----
+  for(let m=0;m<TERM_MONTHS;m++){
+    const worst_m = worstAt(m);
+    if(worst_m >= KO_LEVELS[m]){
+      const months = m+1;
+      const coupon = months * COUPON_MONTHLY * NOTIONAL;
+      return {
+        outcome:'AUTOCALL', month:months, worstLevel:worst_m,
+        coupon, cash: NOTIONAL + coupon,
+        KI_breached, frac, callMonth:months,
+      };
+    }
+  }
+
+  // ---- Never autocalled => ran the full 6 months ----
+  const total_coupon = TERM_MONTHS * COUPON_MONTHLY * NOTIONAL;
+  const worst_final  = worstAt(TERM_MONTHS-1);
+
+  if(!KI_breached){
+    // Capital protected — barrier never touched (covers the 60–65% gap)
+    return {
+      outcome:'MATURITY_PAR', coupon:total_coupon, cash:NOTIONAL + total_coupon,
+      worstLevel:worst_final, KI_breached, frac, callMonth:null,
+    };
+  }
+
+  // KI breached AND not autocalled => worst_final < 65% < strike => LOSS
+  // Physical delivery of the WORST stock, struck at INITIAL price.
+  let wIdx = 0;
+  for(let i=1;i<stocks.length;i++){
+    if(frac[i][TERM_MONTHS-1] < frac[wIdx][TERM_MONTHS-1]) wIdx = i;
+  }
+  const shares            = NOTIONAL / INITIAL_PRICE;                  // = 1,000,000 (NOT ÷ final price)
+  const final_price_worst = frac[wIdx][TERM_MONTHS-1] * INITIAL_PRICE; // dollars
+  const delivery_value    = shares * final_price_worst;
+  return {
+    outcome:'MATURITY_LOSS_PHYSICAL', coupon:total_coupon, shares,
+    worst_stock:stocks[wIdx].name, worstLevel:worst_final, final_price_worst,
+    delivery_value, total_value: delivery_value + total_coupon,
+    principal_loss: NOTIONAL - delivery_value,                  // Section 3: Loss = NOTIONAL − delivery_value
+    net_pl: (delivery_value + total_coupon) - NOTIONAL,         // Section 4 figure (net of coupons)
+    KI_breached, frac, callMonth:null,
+  };
+}
+
+/* ============================================================
+   PRESETS — the five worked examples (EX5 = no-recovery loss path)
+   each stock: {m:[6 monthly %], low: lowest touched %}
+   order: A=PEP, B=JNJ, C=GOOGL, D=AMZN
+   ============================================================ */
+const PRESETS = {
+  'EX1': { label:'EX1 · autocall M1', data:[
+    {m:[105,105,105,105,105,105], low:105},
+    {m:[103,103,103,103,103,103], low:103},
+    {m:[101,101,101,101,101,101], low:101},
+    {m:[115,115,115,115,115,115], low:115},
+  ]},
+  'EX2': { label:'EX2 · autocall M2', data:[
+    {m:[105, 96, 96, 96, 96, 96], low:96},
+    {m:[103, 98, 98, 98, 98, 98], low:98},
+    {m:[101,105,105,105,105,105], low:101},
+    {m:[ 98, 96, 96, 96, 96, 96], low:96},
+  ]},
+  'EX3': { label:'EX3 · autocall M3', data:[
+    {m:[102, 93, 93, 93, 93, 93], low:93},
+    {m:[ 98, 93, 93, 93, 93, 93], low:93},
+    {m:[ 98, 93, 93, 93, 93, 93], low:93},
+    {m:[ 98, 93, 93, 93, 93, 93], low:93},
+  ]},
+  'EX4': { label:'EX4 · maturity par (no KI)', data:[
+    {m:[102, 93, 86, 82, 75, 75], low:75},
+    {m:[ 98, 93, 93, 82, 75, 75], low:75},
+    {m:[ 98, 93, 86, 86, 75, 75], low:75},
+    {m:[ 98, 93, 86, 82, 82, 82], low:82},
+  ]},
+  'EX5': { label:'EX5 · KI, no recovery → loss', data:[
+    {m:[102, 93, 55, 55, 55, 55], low:55},   // PEP crashes to 55% in M3 and stays — KI latched, ends in loss
+    {m:[ 98, 93, 93, 82, 80, 70], low:70},
+    {m:[ 98, 93, 93, 82, 80, 70], low:70},
+    {m:[ 98, 93, 93, 82, 80, 70], low:70},
+  ]},
+};
+
+/* ============================================================
+   UI
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const fmtUSD = n => '$' + n.toLocaleString('en-US',{maximumFractionDigits:2, minimumFractionDigits:2});
+const fmtInt = n => n.toLocaleString('en-US',{maximumFractionDigits:0});
+const pct = f => (f*100).toFixed(1).replace(/\.0$/,'') + '%';
+const line = (k,v,cls='') => `<div class="k">${k}</div><div class="v ${cls}">${v}</div>`;
+const div  = () => `<div class="divider"></div>`;
+
+function buildInputs(){
+  const body = $('inputBody');
+  body.innerHTML = STOCKS.map((s,si)=>
+    `<tr><td class="stk">${s.key}<small>${s.name}</small></td>` +
+    [0,1,2,3,4,5].map(m=>`<td><input data-s="${si}" data-m="${m}" type="number" inputmode="decimal" value="100"></td>`).join('') +
+    `<td class="lowcol"><input data-s="${si}" data-low="1" type="number" inputmode="decimal" value="100"></td></tr>`
+  ).join('');
+}
+
+function readInputs(){
+  return STOCKS.map((s,si)=>({
+    name:s.name,
+    levels:[0,1,2,3,4,5].map(m => parseFloat(document.querySelector(`input[data-s="${si}"][data-m="${m}"]`).value)),
+    low: parseFloat(document.querySelector(`input[data-s="${si}"][data-low="1"]`).value),
+  }));
+}
+
+function loadPreset(key){
+  PRESETS[key].data.forEach((row,si)=>{
+    row.m.forEach((v,m)=>{ document.querySelector(`input[data-s="${si}"][data-m="${m}"]`).value = v; });
+    document.querySelector(`input[data-s="${si}"][data-low="1"]`).value = row.low;
+  });
+  run();
+  $('resultCard').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function buildPresetBtns(){
+  $('presets').innerHTML = '';
+  Object.keys(PRESETS).forEach(k=>{
+    const b = document.createElement('button');
+    b.className='preset';
+    const [tag,...rest] = PRESETS[k].label.split('·');
+    b.innerHTML = `<b>${tag.trim()}</b> ·${rest.join('·')}`;
+    b.onclick = ()=>loadPreset(k);
+    $('presets').appendChild(b);
+  });
+}
+
+function renderResult(r){
+  const badge = $('badge'), sub = $('resSub'), lines = $('resLines'), ex = $('resExplain');
+  badge.className = 'badge';
+  let explain = '';
+
+  if(r.outcome==='AUTOCALL'){
+    badge.classList.add('b-call'); badge.textContent = 'Autocall · M'+r.month;
+    sub.textContent = `Worst stock ${pct(r.worstLevel)} ≥ ${pct(KO_LEVELS[r.month-1])} level — redeemed early at par.`;
+    lines.innerHTML =
+      line('Principal returned', fmtUSD(NOTIONAL)) +
+      line(`Memory coupons (${r.month} mo)`, fmtUSD(r.coupon), 'pos') +
+      div() +
+      line('Cash redemption', fmtUSD(r.cash), 'pos');
+    explain = `The worst-performing stock was at or above month ${r.month}'s step-down autocall level (${pct(KO_LEVELS[r.month-1])}), so the note redeems early: full principal plus ${r.month} accrued monthly coupon${r.month>1?'s':''}.` +
+      (r.KI_breached ? ' The barrier was touched earlier in the life, but an autocall overrides it — touching the barrier ≠ losing money.' : '');
+  }
+  else if(r.outcome==='MATURITY_PAR'){
+    badge.classList.add('b-par'); badge.textContent = 'Maturity · Par';
+    sub.textContent = `No autocall, barrier never breached. Worst final ${pct(r.worstLevel)}.`;
+    lines.innerHTML =
+      line('Principal returned', fmtUSD(NOTIONAL)) +
+      line('Memory coupons (6 mo)', fmtUSD(r.coupon), 'pos') +
+      div() +
+      line('Cash redemption', fmtUSD(r.cash), 'pos');
+    explain = `The note ran the full 6 months without autocalling, but no stock ever traded below the 60% knock-in barrier, so principal is fully protected — par plus all 6 coupons. This covers the 60–65% gap: even a worst finish of e.g. 62% still returns par as long as 60% was never breached.`;
+  }
+  else { // MATURITY_LOSS_PHYSICAL
+    badge.classList.add('b-loss'); badge.textContent = 'Maturity · Loss';
+    sub.textContent = `KI breached and no autocall → physical delivery of ${r.worst_stock}.`;
+    lines.innerHTML =
+      line('Worst stock', r.worst_stock) +
+      line('Shares delivered (notional ÷ initial)', fmtInt(r.shares)) +
+      line('Final price', fmtUSD(r.final_price_worst)) +
+      line('Delivery value', fmtUSD(r.delivery_value)) +
+      line('Memory coupons (6 mo)', fmtUSD(r.coupon), 'pos') +
+      div() +
+      line('Total value received', fmtUSD(r.total_value)) +
+      line('Principal loss (notional − delivery)', '−' + fmtUSD(r.principal_loss).slice(1), 'neg') +
+      line('Net P&L vs $100M (incl. coupons)', (r.net_pl>=0?'+':'−') + fmtUSD(Math.abs(r.net_pl)).slice(1), 'neg');
+    explain = `The knock-in barrier was breached and the note did not autocall, so the worst stock (${r.worst_stock}) finished below 65% — a guaranteed loss. You receive ${fmtInt(r.shares)} shares (notional ÷ initial $${INITIAL_PRICE}, NOT ÷ the final price) worth ${fmtUSD(r.delivery_value)} at the final price, plus all 6 coupons. The coupons soften but do not erase the principal loss.`;
+  }
+  ex.textContent = explain;
+  $('resultCard').classList.remove('hidden');
+}
+
+function renderTimeline(r){
+  const tl = $('timeline'); tl.innerHTML='';
+  const labels = ['M1','M2','M3','M4','M5','M6'];
+  for(let m=0;m<TERM_MONTHS;m++){
+    const worst = Math.min(...r.frac.map(row=>row[m]));
+    let wi=0; for(let i=1;i<r.frac.length;i++){ if(r.frac[i][m]<r.frac[wi][m]) wi=i; }
+    const ko = KO_LEVELS[m];
+    const called   = r.callMonth===m+1;
+    const afterCall= r.callMonth!==null && (m+1)>r.callMonth;
+    const kiTouch  = r.frac.some(row=>row[m] < KI_BARRIER);   // a monthly obs sitting below 60%
+
+    const tags = [];
+    if(called)        tags.push('<span class="tag t-call">Autocall</span>');
+    else if(afterCall)tags.push('<span class="tag t-na">—</span>');
+    else              tags.push(`<span class="tag t-miss">KO miss</span>`);
+    if(kiTouch && !afterCall) tags.push('<span class="tag t-ki">KI touch</span>');
+
+    const row = document.createElement('div');
+    row.className='row'+(afterCall?' dim':'');
+    row.innerHTML =
+      `<div class="mo">${labels[m]}</div>`+
+      `<div class="det">lvl <b>${pct(ko)}</b> · worst <b>${STOCKS[wi].name} ${pct(worst)}</b>`+
+        (afterCall?'':` ${worst>=ko?'✓':''}`)+`</div>`+
+      `<div class="tags">${tags.join('')}</div>`;
+    tl.appendChild(row);
+  }
+  const ki = $('kibar');
+  if(r.KI_breached){
+    ki.className='kibar on';
+    ki.innerHTML = `⚠️ <span><b>Knock-in breached</b> — at least one stock touched below 60% during the note's life (daily observation). The downside is armed; it only becomes a loss if the note also fails to autocall.</span>`;
+  } else {
+    ki.className='kibar off';
+    ki.innerHTML = `✓ <span><b>Knock-in never breached</b> — no stock touched 60%. Principal is barrier-protected.</span>`;
+  }
+  $('tlCard').classList.remove('hidden');
+}
+
+function run(){
+  const stocks = readInputs();
+  for(const s of stocks){
+    if(s.levels.some(v=>isNaN(v)) || isNaN(s.low)){ alert('Please fill every level with a number.'); return; }
+  }
+  const r = runNote(stocks);
+  renderResult(r);
+  renderTimeline(r);
+}
+
+buildInputs();
+buildPresetBtns();
+$('runBtn').addEventListener('click', run);
+</script>
+</body>
+</html>
